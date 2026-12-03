@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.6.0..v0.7.0) - 2026-12-03
+
+### ⛰️  Features
+
+- [``dc14a1c``](https://github.com/chrxmvtik/gitlab-mr-conform/commit/dc14a1c6f24666d2a750534ca157f46eabdf5608): **(approvals)** allow project-specific approval exemptions for bot authors ([#97](https://github.com/chrxmvtik/gitlab-mr-conform/issues/97)) by @duguetorian in #97
+
+
+## Contributors ❤️
+
+* @duguetorian
+
+
+
+**Full Changelog**: https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.6.0...v0.7.0
+
+
 ## [0.6.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.5.2..v0.6.0) - 2026-10-07
 
 ### ⛰️  Features
