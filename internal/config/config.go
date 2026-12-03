@@ -106,10 +106,11 @@ type CommitsConfig struct {
 }
 
 type ApprovalsConfig struct {
-	Enabled                 bool `mapstructure:"enabled"`
-	MinCount                int  `mapstructure:"min_count"`
-	UseCodeowners           bool `mapstructure:"use_codeowners"`
-	ExcludeCreatorFromCount bool `mapstructure:"exclude_creator_from_count"`
+	Enabled                 bool    `mapstructure:"enabled"`
+	MinCount                int     `mapstructure:"min_count"`
+	UseCodeowners           bool    `mapstructure:"use_codeowners"`
+	ExcludeCreatorFromCount bool    `mapstructure:"exclude_creator_from_count"`
+	ExemptAuthorIDs         []int64 `mapstructure:"exempt_author_ids"`
 }
 
 type SquashConfig struct {

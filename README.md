@@ -94,6 +94,7 @@ rules:
     use_codeowners: true # Use .gitlab/CODEOWNERS file to require approvals from owners
     min_count: 1 # Checking just number of approvals, skipped if use_codeowners set to true
     exclude_creator_from_count: false # If true, the MR creator cannot be counted as an approver
+    exempt_author_ids: [] # GitLab user IDs exempt from the approval rule
 
   squash:
     enabled: true
@@ -109,6 +110,32 @@ integrations:
 > [!TIP]
 > You can configure settings per project by adding a `.mr-conform.yaml` file to the root of the repository's default branch.
 > To define your settings, simply include a rules object in the file.
+
+#### Trusted MR authors
+
+Projects can exempt specific GitLab user IDs, such as their bot account,
+from the approval rule:
+
+```yaml
+rules:
+  approvals:
+    enabled: true
+    min_count: 1
+    exempt_author_ids: [12345, 67890]
+  # Include the project's other rules here.
+```
+
+The list matches the MR author, not the user triggering a webhook. It applies
+to both approval-count and CODEOWNERS modes; all other rules remain enforced.
+An absent or empty list in the effective configuration exempts nobody.
+Repository configuration replaces the default rules configuration, so include
+all rules the project needs. If repository configuration is unavailable, the
+default rules configuration applies.
+
+**Security:** Protect the default branch and restrict who can change
+`.mr-conform.yaml`. Control access to trusted bot credentials: anyone who can
+create an MR as a trusted author can bypass MR Conform's approval rule.
+This setting does not change GitLab's own approval requirements.
 
 #### Ticket System Integration
 

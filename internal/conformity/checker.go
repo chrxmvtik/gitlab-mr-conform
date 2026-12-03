@@ -104,7 +104,11 @@ func (c *Checker) fetchMergeRequestData(projectID interface{}, mrID int64, final
 		return nil, nil, nil, fmt.Errorf("failed to get merge request: %w", err)
 	}
 	// Get mr approvers
-	approvals, err := c.gitlabClient.ListMergeRequestApprovals(projectID, mrID, mr.Author.ID, finalConfig.Approvals.ExcludeCreatorFromCount)
+	var authorID int64
+	if mr.Author != nil {
+		authorID = mr.Author.ID
+	}
+	approvals, err := c.gitlabClient.ListMergeRequestApprovals(projectID, mrID, authorID, finalConfig.Approvals.ExcludeCreatorFromCount)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to get merge request: %w", err)
 	}

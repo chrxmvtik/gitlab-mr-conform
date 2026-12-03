@@ -2,6 +2,7 @@ package rules
 
 import (
 	"fmt"
+	"slices"
 
 	"gitlab-mr-conformity-bot/internal/config"
 	"gitlab-mr-conformity-bot/internal/conformity/helper/codeowners"
@@ -32,6 +33,10 @@ func (r *ApprovalsRule) Severity() Severity {
 	return SeverityError
 }
 func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
+	if mr.Author != nil && mr.Author.ID > 0 && slices.Contains(r.config.ExemptAuthorIDs, mr.Author.ID) {
+		return &RuleResult{Passed: true}, nil
+	}
+
 	ruleResult := &RuleResult{}
 
 	if !r.config.UseCodeowners {
