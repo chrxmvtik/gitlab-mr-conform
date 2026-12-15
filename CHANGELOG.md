@@ -2,8 +2,6 @@
 
 All notable changes to this project will be documented in this file.
 
-- Read the `CODEOWNERS` file from GitLab's standard locations (`CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS` — first found wins) instead of only `.gitlab/CODEOWNERS`
-
 ## [0.7.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.6.0..v0.7.0) - 2026-12-03
 
 ### ⛰️  Features
