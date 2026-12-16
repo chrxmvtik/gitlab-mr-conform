@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.7.0..v0.8.0) - 2026-12-16
+
+### ⛰️  Features
+
+- [``47595ad``](https://github.com/chrxmvtik/gitlab-mr-conform/commit/47595ad501bf7d04a457fca8338f5b465466f4dd): **(codeowners)** read codeowners files from gitlab standard locations ([#99](https://github.com/chrxmvtik/gitlab-mr-conform/issues/99)) by @fishaffair in #99
+
+
+## Contributors ❤️
+
+* @fishaffair
+
+
+
+**Full Changelog**: https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.7.0...v0.8.0
+
+
 ## [0.7.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.6.0..v0.7.0) - 2026-12-03
 
 ### ⛰️  Features
