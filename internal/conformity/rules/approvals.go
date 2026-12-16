@@ -47,7 +47,7 @@ func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.C
 	} else {
 		if len(cos) == 0 {
 			ruleResult.Error = append(ruleResult.Error, "CODEOWNERS enabled, but could not process owners.")
-			ruleResult.Suggestion = append(ruleResult.Suggestion, "Check .gitlab/CODEOWNERS file for validation errors.")
+			ruleResult.Suggestion = append(ruleResult.Suggestion, "Check the CODEOWNERS file (CODEOWNERS, docs/CODEOWNERS or .gitlab/CODEOWNERS) for validation errors.")
 		} else {
 			summary := codeowners.CreateCodeOwnersSummary(cos, approvals, members)
 			if summary.AllPatternsApproved {

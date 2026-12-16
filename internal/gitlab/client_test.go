@@ -1,10 +1,12 @@
 package gitlab
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -108,5 +110,80 @@ func TestSetCommitStatusFailsWhenListingStatusesFails(t *testing.T) {
 
 	if err := client.SetCommitStatus(1, "abc123", "success", "MR Conformity Check"); err == nil {
 		t.Fatal("expected error when listing statuses fails, got nil")
+	}
+}
+
+// codeownersTestServer builds a GitLab API stub that serves the CODEOWNERS
+// file only at the given location ("" means the file is absent everywhere).
+// It records which locations were requested, in order.
+func codeownersTestServer(t *testing.T, presentAt string) (http.Handler, *[]string) {
+	t.Helper()
+	var requested []string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/v4/projects/1", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"id":1,"default_branch":"main"}`)
+	})
+	mux.HandleFunc("/api/v4/projects/1/repository/files/", func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api/v4/projects/1/repository/files/")
+		requested = append(requested, path)
+		if path == presentAt {
+			json.NewEncoder(w).Encode(map[string]string{
+				"file_path": path,
+				"content":   base64.StdEncoding.EncodeToString([]byte("# test CODEOWNERS\n* @owner\n")),
+			})
+			return
+		}
+		http.NotFound(w, r)
+	})
+	return mux, &requested
+}
+
+func TestGetCodeownersFileFallbackOrder(t *testing.T) {
+	tests := []struct {
+		name      string
+		presentAt string
+		wantPath  string
+		wantErr   bool
+	}{
+		{name: "root file wins", presentAt: "CODEOWNERS", wantPath: "CODEOWNERS"},
+		{name: "docs file when root missing", presentAt: "docs/CODEOWNERS", wantPath: "docs/CODEOWNERS"},
+		{name: "gitlab dir file when others missing", presentAt: ".gitlab/CODEOWNERS", wantPath: ".gitlab/CODEOWNERS"},
+		{name: "absent everywhere", presentAt: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler, requested := codeownersTestServer(t, tt.presentAt)
+			client, _ := newTestClient(t, handler)
+
+			file, err := client.GetCodeownersFile(1)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("expected error when no CODEOWNERS file exists, got nil")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("GetCodeownersFile failed: %v", err)
+			}
+			if file.FilePath != tt.wantPath {
+				t.Errorf("expected file at %q, got %q", tt.wantPath, file.FilePath)
+			}
+			wantRequested := []string{}
+			for _, p := range []string{"CODEOWNERS", "docs/CODEOWNERS", ".gitlab/CODEOWNERS"} {
+				wantRequested = append(wantRequested, p)
+				if p == tt.wantPath {
+					break
+				}
+			}
+			if len(*requested) != len(wantRequested) {
+				t.Fatalf("expected requests %v, got %v", wantRequested, *requested)
+			}
+			for i := range wantRequested {
+				if (*requested)[i] != wantRequested[i] {
+					t.Fatalf("expected requests %v, got %v", wantRequested, *requested)
+				}
+			}
+		})
 	}
 }
