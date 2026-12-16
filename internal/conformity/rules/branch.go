@@ -33,7 +33,7 @@ func (r *BranchRule) Severity() Severity {
 	return SeverityWarning
 }
 
-func (r *BranchRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
+func (r *BranchRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, coStatus codeowners.LoadStatus, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
 	ruleResult := &RuleResult{}
 
 	branchName := mr.SourceBranch

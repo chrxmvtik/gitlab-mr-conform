@@ -17,7 +17,7 @@ const (
 type Rule interface {
 	Name() string
 	Severity() Severity
-	Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error)
+	Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, coStatus codeowners.LoadStatus, members []*gitlabapi.ProjectMember) (*RuleResult, error)
 }
 
 type RuleResult struct {

@@ -32,7 +32,7 @@ func (r *ApprovalsRule) Name() string {
 func (r *ApprovalsRule) Severity() Severity {
 	return SeverityError
 }
-func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
+func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, coStatus codeowners.LoadStatus, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
 	if mr.Author != nil && mr.Author.ID > 0 && slices.Contains(r.config.ExemptAuthorIDs, mr.Author.ID) {
 		return &RuleResult{Passed: true}, nil
 	}
@@ -45,9 +45,14 @@ func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.C
 			ruleResult.Suggestion = append(ruleResult.Suggestion, "Wait for required approvals before merging")
 		}
 	} else {
+		// CODEOWNERS missing or unreadable: nothing to enforce, so skip the check.
+		if coStatus != codeowners.LoadStatusLoaded {
+			return &RuleResult{Passed: true}, nil
+		}
+
 		if len(cos) == 0 {
-			ruleResult.Error = append(ruleResult.Error, "CODEOWNERS enabled, but could not process owners.")
-			ruleResult.Suggestion = append(ruleResult.Suggestion, "Check .gitlab/CODEOWNERS file for validation errors.")
+			ruleResult.Error = append(ruleResult.Error, "CODEOWNERS enabled, but no pattern matches the changed files.")
+			ruleResult.Suggestion = append(ruleResult.Suggestion, "Check the CODEOWNERS file (CODEOWNERS, docs/CODEOWNERS or .gitlab/CODEOWNERS) for validation errors.")
 		} else {
 			summary := codeowners.CreateCodeOwnersSummary(cos, approvals, members)
 			if summary.AllPatternsApproved {

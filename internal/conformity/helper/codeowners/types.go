@@ -6,6 +6,20 @@ import (
 	gitlabapi "gitlab.com/gitlab-org/api/client-go"
 )
 
+// LoadStatus reports how the CODEOWNERS file was resolved.
+type LoadStatus int
+
+const (
+	// LoadStatusUnknown is the zero value; CODEOWNERS is not in use.
+	LoadStatusUnknown LoadStatus = iota
+	// LoadStatusLoaded: a CODEOWNERS file was found and parsed.
+	LoadStatusLoaded
+	// LoadStatusNotFound: no CODEOWNERS file exists.
+	LoadStatusNotFound
+	// LoadStatusError: the file existed but could not be decoded or parsed.
+	LoadStatusError
+)
+
 // Owner represents a code owner (user, group, or role)
 type Owner struct {
 	Type     OwnerType

@@ -35,7 +35,7 @@ func (r *SquashRule) Severity() Severity {
 	return SeverityError
 }
 
-func (r *SquashRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
+func (r *SquashRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, coStatus codeowners.LoadStatus, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
 	branchName := mr.SourceBranch
 	matched := false
 	ruleResult := &RuleResult{}

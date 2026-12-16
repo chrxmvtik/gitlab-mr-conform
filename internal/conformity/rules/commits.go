@@ -46,7 +46,7 @@ func (r *CommitsRule) Severity() Severity {
 	return SeverityWarning
 }
 
-func (r *CommitsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
+func (r *CommitsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.Commit, approvals *common.Approvals, cos []*codeowners.PatternGroup, coStatus codeowners.LoadStatus, members []*gitlabapi.ProjectMember) (*RuleResult, error) {
 	// Aggregation structures - store commit info instead of just strings
 	var tooLongCommits []*gitlabapi.Commit
 	var invalidFormatCommits []*gitlabapi.Commit
