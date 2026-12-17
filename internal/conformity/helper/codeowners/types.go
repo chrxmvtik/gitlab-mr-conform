@@ -1,6 +1,9 @@
 package codeowners
 
 import (
+	"fmt"
+	"strings"
+
 	"gitlab-mr-conformity-bot/internal/conformity/helper/common"
 
 	gitlabapi "gitlab.com/gitlab-org/api/client-go"
@@ -242,4 +245,72 @@ type PatternCoverage struct {
 type ValidationErrors struct {
 	LineNumber int
 	Errors     []string
+}
+
+// Problems returns human-readable descriptions of every parsing problem in
+// the file: global parse errors plus per-section and per-rule errors.
+func (c *CODEOWNERSFile) Problems() []string {
+	problems := append([]string{}, c.ParseErrors...)
+
+	addRules := func(rules []Rule) {
+		for _, r := range rules {
+			if r.HasParseError && r.ParseError != "" {
+				problems = append(problems, fmt.Sprintf("line %d (%s): %s", r.LineNumber, r.Pattern, r.ParseError))
+			}
+		}
+	}
+
+	addRules(c.DefaultRules)
+	for _, s := range c.Sections {
+		if s.ParseError != "" {
+			problems = append(problems, fmt.Sprintf("line %d (section [%s]): %s", s.LineNumber, s.Name, s.ParseError))
+		}
+		addRules(s.Rules)
+	}
+
+	return problems
+}
+
+// IgnoredOwners returns, per CODEOWNERS line, the owners that cannot approve
+// (not active project members, roles nobody holds, or groups, which are not
+// supported) and are therefore ignored. Meaningful only when the parser was
+// given the project's members.
+func (c *CODEOWNERSFile) IgnoredOwners() []string {
+	var problems []string
+
+	describe := func(owners []Owner) []string {
+		var ignored []string
+		for _, o := range owners {
+			if o.IsValid {
+				continue
+			}
+			reason := "not an active project member"
+			switch {
+			case o.IsRole:
+				reason = "no project member has this role"
+			case o.IsNested:
+				reason = "groups are not supported"
+			}
+			ignored = append(ignored, fmt.Sprintf("%s (%s)", o.Original, reason))
+		}
+		return ignored
+	}
+
+	addRules := func(rules []Rule) {
+		for _, r := range rules {
+			if ignored := describe(r.Owners); len(ignored) > 0 {
+				problems = append(problems, fmt.Sprintf("line %d (%s): %s", r.LineNumber, r.Pattern, strings.Join(ignored, ", ")))
+			}
+		}
+	}
+
+	addRules(c.DefaultRules)
+	for _, s := range c.Sections {
+		if ignored := describe(s.DefaultOwners); len(ignored) > 0 {
+			problems = append(problems, fmt.Sprintf("line %d (section [%s] default owners): %s", s.LineNumber, s.Name, strings.Join(ignored, ", ")))
+		}
+		addRules(s.Rules)
+	}
+
+	return problems
 }
