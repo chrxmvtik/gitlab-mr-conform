@@ -2,6 +2,7 @@ package gitlab
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"gitlab-mr-conformity-bot/internal/conformity/helper/common"
 	"net/http"
@@ -347,20 +348,32 @@ func (c *Client) GetAllDiffsPaths(projectID interface{}, mrID int64) ([]string, 
 	return allPaths, nil
 }
 
+var codeownersFileLocations = []string{
+	"CODEOWNERS",
+	"docs/CODEOWNERS",
+	".gitlab/CODEOWNERS",
+}
+
 func (c *Client) GetCodeownersFile(projectID interface{}) (*gitlab.File, error) {
 	// Check default branch
 	cP, _, err := c.client.Projects.GetProject(projectID, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get repository info: %w", err)
 	}
-	co, _, err := c.client.RepositoryFiles.GetFile(projectID, ".gitlab/CODEOWNERS", &gitlab.GetFileOptions{
-		Ref: &cP.DefaultBranch,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to CODEOWNERS file: %w", err)
+
+	for _, path := range codeownersFileLocations {
+		co, _, err := c.client.RepositoryFiles.GetFile(projectID, path, &gitlab.GetFileOptions{
+			Ref: &cP.DefaultBranch,
+		})
+		if err == nil {
+			return co, nil
+		}
+		if !errors.Is(err, gitlab.ErrNotFound) {
+			return nil, fmt.Errorf("failed to get CODEOWNERS file %q: %w", path, err)
+		}
 	}
 
-	return co, nil
+	return nil, fmt.Errorf("CODEOWNERS file not found in any standard location: %s", strings.Join(codeownersFileLocations, ", "))
 }
 func (c *Client) ListProjectMembers(projectID interface{}) ([]*gitlab.ProjectMember, error) {
 	var allMembers []*gitlab.ProjectMember

@@ -75,7 +75,7 @@ func TestCheckMergeRequestApprovalExemptions(t *testing.T) {
 				mux.HandleFunc("/api/v4/projects/1/members/all", func(w http.ResponseWriter, r *http.Request) {
 					fmt.Fprint(w, `[]`)
 				})
-				mux.HandleFunc("/api/v4/projects/1/repository/files/.gitlab/CODEOWNERS", func(w http.ResponseWriter, r *http.Request) {
+				mux.HandleFunc("/api/v4/projects/1/repository/files/", func(w http.ResponseWriter, r *http.Request) {
 					http.NotFound(w, r)
 				})
 

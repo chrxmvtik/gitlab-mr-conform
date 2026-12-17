@@ -12,7 +12,7 @@
 - 🌱 **Branch Rules**: Validates naming conventions (e.g., `feature/`, `bugfix/`, `hotfix/`).
 - 📦 **Squash Commit Enforcement**: Checks MR squash settings when required.
 - 👥 **Approval Rules**: Ensures required reviewers have approved the MR.
-- 📁 **CODEOWNERS Integration**: Extends approver validation to include owners defined in the `.gitlab/CODEOWNERS` file using GitLab syntax and validation, enabling fine-grained and automated review enforcement based on file paths or directories. *[See CODEOWNERS docs](https://docs.gitlab.com/user/project/codeowners/)*.  *[See caveats](#caveats-codeowners)*.
+- 📁 **CODEOWNERS Integration**: Extends approver validation to include owners defined in the `CODEOWNERS` file (looked up in the standard GitLab locations: `CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS` — first found wins) using GitLab syntax and validation, enabling fine-grained and automated review enforcement based on file paths or directories. *[See CODEOWNERS docs](https://docs.gitlab.com/user/project/codeowners/)*.  *[See caveats](#caveats-codeowners)*.
 - 🛠️ **Extensible Rules Engine**: Easily add custom checks or adjust rule strictness per project.
 
 ### 📝 Automated Reporting
@@ -91,7 +91,7 @@ rules:
 
   approvals:
     enabled: false
-    use_codeowners: true # Use .gitlab/CODEOWNERS file to require approvals from owners
+    use_codeowners: true # Use CODEOWNERS file (CODEOWNERS, docs/CODEOWNERS or .gitlab/CODEOWNERS) to require approvals from owners
     min_count: 1 # Checking just number of approvals, skipped if use_codeowners set to true
     exclude_creator_from_count: false # If true, the MR creator cannot be counted as an approver
     exempt_author_ids: [] # GitLab user IDs exempt from the approval rule
@@ -294,4 +294,5 @@ make build
 
 While `CODEOWNERS` integration greatly improves automated enforcement of approvals, there are some important limitations to be aware of:
 
+- **Default branch only**: The `CODEOWNERS` file is read from the project's default branch at one of the standard locations (`CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS` — first found wins), not from the MR's source branch.
 - **Lack of group detection**: Using GitLab groups like `@group/frontend/members` is not currently supported. This would require admin-level privileges to resolve group membership and map groups to individual users.
