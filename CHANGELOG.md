@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.1](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.8.0..v0.8.1) - 2026-12-17
+
+### 🐛 Bug Fixes
+
+- [``6a64a3b``](https://github.com/chrxmvtik/gitlab-mr-conform/commit/6a64a3b9aa17de2b09538d7799ff7206751c8df5): codeowners approvals summary ([#102](https://github.com/chrxmvtik/gitlab-mr-conform/issues/102)) by @chrxmvtik in #102
+
+
+
+
+
+**Full Changelog**: https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.8.0...v0.8.1
+
+
 ## [0.8.0](https://github.com/chrxmvtik/gitlab-mr-conform/compare/v0.7.0..v0.8.0) - 2026-12-16
 
 ### ⛰️  Features
