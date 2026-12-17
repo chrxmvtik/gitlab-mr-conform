@@ -39,27 +39,30 @@ func (r *ApprovalsRule) Check(mr *gitlabapi.MergeRequest, commits []*gitlabapi.C
 
 	ruleResult := &RuleResult{}
 
+	// Fail open when CODEOWNERS is enabled but could not be processed
+	// (missing/invalid file, parse error, no pattern matching the changed
+	// paths). Blocking here would create a deadlock: an MR fixing a broken
+	// CODEOWNERS file could never satisfy this rule.
+	if r.config.UseCodeowners && len(cos) == 0 {
+		return &RuleResult{Passed: true}, nil
+	}
+
 	if !r.config.UseCodeowners {
 		if approvals.ApprovalsCount < r.config.MinCount {
 			ruleResult.Error = append(ruleResult.Error, fmt.Sprintf("Insufficient approvals (need %d, have %d)", r.config.MinCount, approvals.ApprovalsCount))
 			ruleResult.Suggestion = append(ruleResult.Suggestion, "Wait for required approvals before merging")
 		}
 	} else {
-		if len(cos) == 0 {
-			ruleResult.Error = append(ruleResult.Error, "CODEOWNERS enabled, but could not process owners.")
-			ruleResult.Suggestion = append(ruleResult.Suggestion, "Check the CODEOWNERS file (CODEOWNERS, docs/CODEOWNERS or .gitlab/CODEOWNERS) for validation errors.")
-		} else {
-			summary := codeowners.CreateCodeOwnersSummary(cos, approvals, members)
-			if summary.AllPatternsApproved {
-				return &RuleResult{Passed: true}, nil
-			}
+		summary := codeowners.CreateCodeOwnersSummary(cos, approvals, members)
+		if summary.AllPatternsApproved {
+			return &RuleResult{Passed: true}, nil
+		}
 
-			aggregatedError, suggestion := summary.GenerateAggregatedOutput()
+		aggregatedError, suggestion := summary.GenerateAggregatedOutput()
 
-			ruleResult.Error = append(ruleResult.Error, aggregatedError)
-			if suggestion != "" {
-				ruleResult.Suggestion = append(ruleResult.Suggestion, suggestion)
-			}
+		ruleResult.Error = append(ruleResult.Error, aggregatedError)
+		if suggestion != "" {
+			ruleResult.Suggestion = append(ruleResult.Suggestion, suggestion)
 		}
 	}
 

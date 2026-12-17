@@ -15,13 +15,31 @@ func NewSummaryGenerator() *SummaryGenerator {
 	return &SummaryGenerator{}
 }
 
-// GenerateSummary creates a formatted summary from rule failures
-func (sg *SummaryGenerator) GenerateSummary(failures []RuleFailure) string {
+// GenerateSummary creates a formatted summary from rule failures and
+// non-blocking warnings
+func (sg *SummaryGenerator) GenerateSummary(failures []RuleFailure, warnings []string) string {
+	var summary string
 	if len(failures) == 0 {
-		return sg.generateSuccessSummary()
+		summary = sg.generateSuccessSummary()
+	} else {
+		summary = sg.generateFailureSummary(failures)
 	}
 
-	return sg.generateFailureSummary(failures)
+	return summary + sg.formatWarnings(warnings)
+}
+
+// formatWarnings formats non-blocking warnings that do not fail the check
+func (sg *SummaryGenerator) formatWarnings(warnings []string) string {
+	if len(warnings) == 0 {
+		return ""
+	}
+
+	summary := fmt.Sprintf("\n\n### ⚠️ %d warning(s) (non-blocking):\n\n", len(warnings))
+	for _, w := range warnings {
+		summary += fmt.Sprintf("- %s\n", w)
+	}
+
+	return summary
 }
 
 // generateSuccessSummary creates a summary for when all checks pass

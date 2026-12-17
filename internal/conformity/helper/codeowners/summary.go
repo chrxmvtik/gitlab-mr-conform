@@ -23,6 +23,16 @@ func CreateCodeOwnersSummary(codeowners []*PatternGroup, approvals *common.Appro
 		}
 
 		patternSummary := createPatternSummary(pattern, approvals, members)
+
+		// Nobody can approve this pattern (e.g. its only owners are roles no
+		// member holds). Fail open, matching the aggregated table, which shows
+		// it as auto-approved; otherwise the MR would be blocked forever.
+		if len(patternSummary.AllowedApprovers) == 0 && !patternSummary.IsFullyApproved {
+			patternSummary.IsAutoApproved = true
+			patternSummary.IsFullyApproved = true
+			patternSummary.RemainingCount = 0
+		}
+
 		summary.Patterns = append(summary.Patterns, patternSummary)
 
 		// Only count towards total if the pattern is fully approved
@@ -236,20 +246,11 @@ func (s *CodeOwnersSummary) GenerateAggregatedOutput() (string, string) {
 	sectionMap := make(map[string]*MergedSectionSummary)
 	sectionOrder := []string{}
 
-	var validationErrors []ValidationErrors
-
 	for _, pattern := range s.Patterns {
 
 		// Skip exclusion patterns in aggregated output
 		if pattern.IsExclusion {
 			continue
-		}
-
-		if len(pattern.Pattern.ValidationErrors) > 0 {
-			validationErrors = append(validationErrors, ValidationErrors{
-				LineNumber: pattern.Pattern.LineNumber,
-				Errors:     pattern.Pattern.ValidationErrors,
-			})
 		}
 
 		// Create a unique key combining section name and owners
@@ -355,23 +356,8 @@ func (s *CodeOwnersSummary) GenerateAggregatedOutput() (string, string) {
 		suggestion = "Wait for required approvals before merging\n"
 	}
 
-	totalErrors := 0
-	for _, ve := range validationErrors {
-		totalErrors += len(ve.Errors)
-	}
-
-	if totalErrors > 0 {
-		suggestion += "\n> **🚨 Syntax errors:**\n"
-
-		for _, ve := range validationErrors {
-			// Process each individual error string
-			for _, err := range ve.Errors {
-				if strings.TrimSpace(err) != "" { // Skip empty strings
-					suggestion += fmt.Sprintf("> - Line %d: %+v\n", ve.LineNumber, strings.TrimSpace(err))
-				}
-			}
-		}
-	}
+	// CODEOWNERS problems (parse errors, ignored owners) are reported as
+	// non-blocking warnings for the whole file by the checker, not here.
 	return aggregatedTable.String(), suggestion
 }
 

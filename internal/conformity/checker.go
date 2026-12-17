@@ -3,7 +3,6 @@ package conformity
 import (
 	"encoding/base64"
 	"fmt"
-	"log"
 	"sort"
 	"strings"
 
@@ -28,6 +27,9 @@ type Checker struct {
 type CheckResult struct {
 	Passed   bool
 	Failures []RuleFailure
+	// Warnings are non-blocking problems (e.g. an unprocessable CODEOWNERS
+	// file). They are reported in the summary but do not affect Passed.
+	Warnings []string
 	Summary  string
 }
 
@@ -68,16 +70,23 @@ func (c *Checker) CheckMergeRequest(projectID interface{}, mrID int64) (*CheckRe
 
 	var members []*gitlabapi.ProjectMember
 
+	var warnings []string
+
 	if finalConfig.Approvals.UseCodeowners {
 		// Get project members
-		members, err = c.gitlabClient.ListProjectMembers(projectID)
-		if err != nil {
-			c.logger.Info("Failed to list project members", "error", err)
+		var membersErr error
+		members, membersErr = c.gitlabClient.ListProjectMembers(projectID)
+		if membersErr != nil {
+			c.logger.Warn("Failed to list project members", "error", membersErr)
 		}
 		// Get CODEOWNERS file from repository
-		co, err = c.getCodeowners(projectID, mrID, members)
+		var file *codeowners.CODEOWNERSFile
+		co, file, err = c.getCodeowners(projectID, mrID, members)
 		if err != nil {
-			c.logger.Info("No CODEOWNERS file found in repository, skipping", "error", err)
+			c.logger.Warn("Could not process CODEOWNERS, approvals check will pass", "error", err)
+		}
+		if finalConfig.Approvals.Enabled {
+			warnings = codeownersWarnings(file, err, len(members) > 0, membersErr)
 		}
 
 	}
@@ -87,11 +96,12 @@ func (c *Checker) CheckMergeRequest(projectID interface{}, mrID int64) (*CheckRe
 
 	// Generate results
 	passed := len(failures) == 0
-	summary := c.summaryGenerator.GenerateSummary(failures)
+	summary := c.summaryGenerator.GenerateSummary(failures, warnings)
 
 	return &CheckResult{
 		Passed:   passed,
 		Failures: failures,
+		Warnings: warnings,
 		Summary:  summary,
 	}, nil
 }
@@ -148,19 +158,55 @@ func (c *Checker) executeRuleChecks(rulesList []rules.Rule, mr *gitlabapi.MergeR
 	return failures
 }
 
-func (c *Checker) getCodeowners(projectID interface{}, mrID int64, members []*gitlabapi.ProjectMember) ([]*codeowners.PatternGroup, error) {
+// codeownersWarnings builds the non-blocking warnings about CODEOWNERS:
+// processing failures, invalid entries and owners that are ignored because
+// they cannot approve. Owner checks are skipped when the project members are
+// unknown, since every owner would then look inaccessible.
+func codeownersWarnings(file *codeowners.CODEOWNERSFile, processErr error, haveMembers bool, membersErr error) []string {
+	var warnings []string
+
+	if processErr != nil {
+		warnings = append(warnings, fmt.Sprintf("CODEOWNERS approvals are enabled, but CODEOWNERS could not be processed (%v). The approvals check was skipped.", processErr))
+	}
+	if file == nil {
+		return warnings
+	}
+
+	for _, p := range file.Problems() {
+		warnings = append(warnings, fmt.Sprintf("Invalid CODEOWNERS entry: %s", p))
+	}
+
+	if !haveMembers {
+		reason := "no active members returned"
+		if membersErr != nil {
+			reason = membersErr.Error()
+		}
+		warnings = append(warnings, fmt.Sprintf("Could not load project members (%s), so CODEOWNERS owners could not be verified.", reason))
+		return warnings
+	}
+
+	for _, p := range file.IgnoredOwners() {
+		warnings = append(warnings, fmt.Sprintf("CODEOWNERS owners ignored on %s", p))
+	}
+
+	return warnings
+}
+
+// getCodeowners returns the active pattern groups for the MR's changed paths,
+// along with the parsed file (for reporting problems in it).
+func (c *Checker) getCodeowners(projectID interface{}, mrID int64, members []*gitlabapi.ProjectMember) ([]*codeowners.PatternGroup, *codeowners.CODEOWNERSFile, error) {
 	// Try to get CODEOWNERS file from repository
 	co, err := c.gitlabClient.GetCodeownersFile(projectID)
 	if err != nil {
 		c.logger.Debug("No CODEOWNERS file found in repository, skipping", "error", err)
-		return nil, err
+		return nil, nil, err
 	}
 
 	// Decode the base64 content
 	decoded, err := base64.StdEncoding.DecodeString(co.Content)
 	if err != nil {
 		c.logger.Warn("Failed to decode config file from repository, using default config", "error", err)
-		return nil, fmt.Errorf("failed to decode config: %w", err)
+		return nil, nil, fmt.Errorf("failed to decode config: %w", err)
 	}
 
 	parser := codeowners.NewCodeownersParser(c.logger)
@@ -172,12 +218,14 @@ func (c *Checker) getCodeowners(projectID interface{}, mrID int64, members []*gi
 
 	cos, err := parser.Parse(strings.NewReader(string(decoded)))
 	if err != nil {
-		c.logger.Fatal("Error parsing CODEOWNERS: %v", err)
+		c.logger.Debug("Failed to parse CODEOWNERS", "error", err)
+		return nil, nil, fmt.Errorf("failed to parse CODEOWNERS: %w", err)
 	}
 
 	paths, err := c.gitlabClient.GetAllDiffsPaths(projectID, mrID)
 	if err != nil {
-		log.Fatalf("Error obtaining diff paths: %v", err)
+		c.logger.Debug("Failed to obtain diff paths", "error", err)
+		return nil, cos, fmt.Errorf("failed to obtain diff paths: %w", err)
 	}
 
 	// Get only active patterns (final effective patterns)
@@ -191,5 +239,5 @@ func (c *Checker) getCodeowners(projectID interface{}, mrID int64, members []*gi
 		return sortedGroups[i].Pattern < sortedGroups[j].Pattern
 	})
 
-	return sortedGroups, nil
+	return sortedGroups, cos, nil
 }

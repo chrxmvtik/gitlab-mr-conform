@@ -145,10 +145,8 @@ func (c *CODEOWNERSFile) getMatchingOwnersWithPatternsAndValidation(rules []Rule
 					matchedOwners = validOwners
 					isAutoApproved = len(validOwners) == 0
 					usedDefaultOwners = false
-
-					// Pass parse errors to validation errors
-					validationErrors = append(validationErrors, rule.ParseError)
-
+					// Parse errors are reported as non-blocking warnings for
+					// the whole file (CODEOWNERSFile.Problems), not here.
 				}
 			}
 		}
