@@ -166,7 +166,7 @@ func codeownersWarnings(file *codeowners.CODEOWNERSFile, processErr error, haveM
 	var warnings []string
 
 	if processErr != nil {
-		warnings = append(warnings, fmt.Sprintf("CODEOWNERS approvals are enabled, but CODEOWNERS could not be processed (%v). The approvals check was skipped. Check the CODEOWNERS file (CODEOWNERS, docs/CODEOWNERS or .gitlab/CODEOWNERS).", processErr))
+		warnings = append(warnings, fmt.Sprintf("CODEOWNERS approvals are enabled, but CODEOWNERS could not be processed (%v). The approvals check was skipped.", processErr))
 	}
 	if file == nil {
 		return warnings
